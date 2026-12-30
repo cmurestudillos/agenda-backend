@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-// Contadores del límite de intentos. Se guardan en MongoDB porque en Vercel la
+// Contadores del límite de intentos e IP conocidas de cada cuenta. Se guardan en MongoDB porque en Vercel la
 // memoria no se comparte entre instancias.
 const intentoAccesoSchema = new mongoose.Schema(
   {

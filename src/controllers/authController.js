@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { descontarIntentos, registrarLoginCorrecto } from '../middlewares/limites.js';
 import { User } from '../models/index.js';
 import { generarToken } from '../utils/jwt.js';
 
@@ -93,6 +94,8 @@ export const loginUsuario = async (req, res) => {
     // Generar token
     const token = generarToken(usuario);
 
+    await registrarLoginCorrecto(req);
+
     res.json({
       success: true,
       message: 'Login exitoso',
@@ -183,6 +186,7 @@ export const actualizarPerfil = async (req, res) => {
     usuario.email = email || usuario.email;
 
     await usuario.save();
+    await descontarIntentos(req);
 
     res.json({
       success: true,
@@ -254,6 +258,7 @@ export const cambiarPassword = async (req, res) => {
     usuario.password = passwordNueva;
     usuario.tokenVersion = (usuario.tokenVersion ?? 0) + 1;
     await usuario.save();
+    await descontarIntentos(req);
 
     res.json({
       success: true,

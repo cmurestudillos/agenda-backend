@@ -74,9 +74,12 @@ before(async () => {
     contadores[_id] = (contadores[_id] ?? 0) + 1;
     return { intentos: contadores[_id], expira: new Date(Date.now() + 60_000) };
   });
-  mock.method(IntentoAcceso, 'updateOne', async ({ _id }) => {
-    contadores[_id] -= 1;
+  mock.method(IntentoAcceso, 'updateOne', async ({ _id }, { $inc, $set }) => {
+    // Con retardo, para detectar si se responde antes de terminar
+    await new Promise(resolve => setTimeout(resolve, 20));
+    contadores[_id] = $set ? $set.intentos : contadores[_id] + $inc.intentos;
   });
+  mock.method(IntentoAcceso, 'exists', async ({ _id }) => (_id in contadores ? { _id } : null));
 
   servidor = app.listen(0, '127.0.0.1');
   await new Promise(resolve => servidor.once('listening', resolve));
@@ -225,6 +228,34 @@ test('el login limita los fallos por cuenta aunque cambie la IP', async () => {
   for (let i = 1; i <= 20; i++) assert.equal((await entrar(i, 'ana@example.com')).status, 401);
   assert.equal((await entrar(21, 'ANA@example.com')).status, 429);
   assert.equal((await entrar(22, 'otra@example.com')).status, 401);
+});
+
+test('los aciertos se descuentan antes de responder', async () => {
+  const token = generarToken(usuario);
+  const login = { email: 'ana@example.com', password: PASSWORD };
+  const valores = prefijo =>
+    Object.keys(contadores)
+      .filter(c => c.startsWith(prefijo))
+      .map(c => contadores[c]);
+
+  assert.equal((await pedir('POST', '/api/auth/login', { body: login })).status, 200);
+  assert.deepEqual(valores('login:'), [0]);
+  assert.deepEqual(valores('login-cuenta:'), [0]);
+  assert.equal((await pedir('PUT', '/api/auth/perfil', { token, body: { nombre: 'Ana' } })).status, 200);
+  assert.deepEqual(valores('perfil:'), [0]);
+});
+
+test('el límite por cuenta no deja fuera al dueño en una IP conocida', async () => {
+  const entrar = (ip, password) =>
+    pedir('POST', '/api/auth/login', { ip, body: { email: 'ana@example.com', password } });
+  assert.equal((await entrar('198.51.100.1', PASSWORD)).status, 200);
+  for (let i = 1; i <= 20; i++) assert.equal((await entrar(`203.0.113.${i}`, 'mala')).status, 401);
+
+  assert.equal((await entrar('203.0.113.21', PASSWORD)).status, 429);
+  assert.equal((await entrar('198.51.100.1', PASSWORD)).status, 200);
+  // La IP conocida sigue teniendo su propio límite
+  for (let i = 1; i <= 10; i++) assert.equal((await entrar('198.51.100.1', 'mala')).status, 401);
+  assert.equal((await entrar('198.51.100.1', PASSWORD)).status, 429);
 });
 
 test('cambiar la contraseña exige la actual e invalida los tokens anteriores', async t => {
