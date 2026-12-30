@@ -2,11 +2,13 @@ import jwt from 'jsonwebtoken';
 
 /**
  * Generar token JWT
- * @param {string} userId - ID del usuario
+ * @param {object} usuario - Usuario autenticado
  * @returns {string} Token JWT
  */
-export const generarToken = userId => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
+export const generarToken = usuario => {
+  return jwt.sign({ id: usuario._id, version: usuario.tokenVersion ?? 0 }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRE,
+  });
 };
 
 /**

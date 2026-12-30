@@ -49,7 +49,7 @@ MONGODB_URI=mongodb://localhost:27017/agenda-telefonica
 
 # Configuración JWT
 JWT_SECRET=tu_super_secreto_aqui_cambiar_en_produccion
-JWT_EXPIRE=7d
+JWT_EXPIRE=1d
 
 # CORS
 CORS_ORIGIN=http://localhost:5173
@@ -121,7 +121,9 @@ agenda-backend/
 | POST | `/api/auth/registro` | Registrar nuevo usuario | No |
 | POST | `/api/auth/login` | Iniciar sesión | No |
 | GET | `/api/auth/me` | Obtener usuario actual | Sí |
-| PUT | `/api/auth/perfil` | Actualizar perfil | Sí |
+| PUT | `/api/auth/perfil` | Actualizar perfil (cambiar el email exige `passwordActual`) | Sí |
+| PUT | `/api/auth/password` | Cambiar contraseña (cierra las demás sesiones) | Sí |
+| POST | `/api/auth/logout` | Cerrar sesión en todos los dispositivos | Sí |
 
 ### Contactos
 
@@ -145,7 +147,7 @@ curl -X POST http://localhost:5000/api/auth/registro \
   -d '{
     "nombre": "Carlos García",
     "email": "carlos@example.com",
-    "password": "123456"
+    "password": "una-clave-larga"
   }'
 ```
 
@@ -172,7 +174,7 @@ curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "carlos@example.com",
-    "password": "123456"
+    "password": "una-clave-larga"
   }'
 ```
 
@@ -279,7 +281,7 @@ curl http://localhost:5000/health
 | `PORT` | Puerto del servidor | `5000` |
 | `MONGODB_URI` | URI de conexión a MongoDB | `mongodb://localhost:27017/agenda-mevn` |
 | `JWT_SECRET` | Secreto para firmar tokens | `changeme` |
-| `JWT_EXPIRE` | Tiempo de expiración del token | `7d` |
+| `JWT_EXPIRE` | Tiempo de expiración del token | `1d` |
 | `CORS_ORIGIN` | Orígenes permitidos para CORS (separados por coma) | `http://localhost:5173` |
 
 ### Conectar a MongoDB Atlas (Cloud)
@@ -313,7 +315,7 @@ Configura estas variables en el dashboard de Vercel (Project Settings → Enviro
 |----------|-------|
 | `MONGODB_URI` | Connection string de MongoDB Atlas |
 | `JWT_SECRET` | Secreto para firmar tokens (cadena aleatoria y segura) |
-| `JWT_EXPIRE` | `7d` |
+| `JWT_EXPIRE` | `1d` |
 | `CORS_ORIGIN` | URL del frontend en producción (`https://agenda-personal-app.vercel.app`) |
 | `NODE_ENV` | `production` |
 
@@ -332,7 +334,10 @@ En algunos entornos (router/ISP), el DNS no resuelve correctamente las consultas
 - ✅ Validación de datos en todas las rutas
 - ✅ CORS configurado para permitir solo orígenes específicos
 - ✅ Headers de seguridad con Helmet (recomendado añadir)
-- ✅ Rate limiting (recomendado añadir con express-rate-limit)
+- ✅ Límite de intentos en login (por IP y por cuenta), registro, perfil y contraseña (contadores en MongoDB)
+- ✅ Contraseñas nuevas de 10 caracteres como mínimo y 72 bytes como máximo
+- ✅ Máximo de 1000 contactos por usuario
+- ✅ Cabeceras de seguridad con helmet
 
 ## 🐛 Solución de Problemas
 

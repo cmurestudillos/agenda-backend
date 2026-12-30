@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import dotenv from 'dotenv';
 import connectDB from './config/database.js';
 import authRoutes from './routes/authRoutes.js';
@@ -12,7 +13,13 @@ dotenv.config();
 const app = express();
 
 // Conectar a la base de datos
-connectDB();
+connectDB().catch(() => {
+  // En local (nodemon) salimos para que el fallo sea visible de inmediato.
+  // En Vercel el proceso sigue vivo y cada petición reintenta la conexión.
+  if (!process.env.VERCEL) {
+    process.exit(1);
+  }
+});
 
 // Middlewares
 const allowedOrigins = (process.env.CORS_ORIGIN || '')
@@ -36,6 +43,12 @@ const corsOptions = {
   optionsSuccessStatus: 200,
 };
 
+// En Vercel la IP del cliente llega en X-Forwarded-For, tras un único proxy
+if (process.env.VERCEL) {
+  app.set('trust proxy', 1);
+}
+
+app.use(helmet());
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -61,6 +74,16 @@ app.get('/health', (req, res) => {
   });
 });
 
+// Sin base de datos la API responde 503
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch {
+    return res.status(503).json({ error: 'Servicio no disponible. Inténtalo de nuevo más tarde' });
+  }
+  next();
+});
+
 // Rutas
 app.use('/api/auth', authRoutes);
 app.use('/api/contactos', contactosRoutes);
@@ -76,8 +99,9 @@ app.use((req, res) => {
 // Manejo de errores global
 app.use((err, req, res, _next) => {
   console.error('Error:', err.stack);
-  res.status(err.status || 500).json({
-    error: err.message || 'Error interno del servidor',
+  const status = err.status || 500;
+  res.status(status).json({
+    error: status < 500 ? err.message : 'Error interno del servidor',
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 });
