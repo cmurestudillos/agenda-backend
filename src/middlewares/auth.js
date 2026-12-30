@@ -41,6 +41,13 @@ export const protegerRuta = async (req, res, next) => {
       });
     }
 
+    // Los tokens anteriores al último cierre de sesión ya no sirven
+    if ((decoded.version ?? 0) !== (usuario.tokenVersion ?? 0)) {
+      return res.status(401).json({
+        error: 'Sesión cerrada',
+      });
+    }
+
     // Agregar usuario al request
     req.usuario = usuario;
     next();

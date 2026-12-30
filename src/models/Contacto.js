@@ -21,7 +21,7 @@ const contactoSchema = new mongoose.Schema(
       type: String,
       trim: true,
       lowercase: true,
-      match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Por favor ingresa un email válido'],
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Por favor ingresa un email válido'],
     },
     notas: {
       type: String,

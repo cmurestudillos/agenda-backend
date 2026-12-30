@@ -1,5 +1,8 @@
 import { Contacto } from '../models/index.js';
 
+// Acota el almacenamiento por usuario y el tamaño del listado, que se devuelve entero
+const MAX_CONTACTOS = 1000;
+
 /**
  * @param req
  * @param res
@@ -16,10 +19,18 @@ export const obtenerContactos = async (req, res) => {
 
     // Filtro de búsqueda
     if (buscar) {
+      if (typeof buscar !== 'string' || buscar.length > 100) {
+        return res.status(400).json({
+          error: 'La búsqueda no puede tener más de 100 caracteres',
+        });
+      }
+
+      // Se escapa para buscar el texto literal, no como expresión regular
+      const texto = buscar.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       query.$or = [
-        { nombre: { $regex: buscar, $options: 'i' } },
-        { telefono: { $regex: buscar, $options: 'i' } },
-        { email: { $regex: buscar, $options: 'i' } },
+        { nombre: { $regex: texto, $options: 'i' } },
+        { telefono: { $regex: texto, $options: 'i' } },
+        { email: { $regex: texto, $options: 'i' } },
       ];
     }
 
@@ -39,7 +50,6 @@ export const obtenerContactos = async (req, res) => {
     console.error('Error al obtener contactos:', error);
     res.status(500).json({
       error: 'Error al obtener contactos',
-      detalles: error.message,
     });
   }
 };
@@ -106,6 +116,12 @@ export const crearContacto = async (req, res) => {
       });
     }
 
+    if ((await Contacto.countDocuments({ usuario: req.usuario.id })) >= MAX_CONTACTOS) {
+      return res.status(400).json({
+        error: `Has alcanzado el máximo de ${MAX_CONTACTOS} contactos`,
+      });
+    }
+
     const contacto = await Contacto.create({
       nombre,
       telefono,
@@ -124,7 +140,6 @@ export const crearContacto = async (req, res) => {
     console.error('Error al crear contacto:', error);
     res.status(500).json({
       error: 'Error al crear contacto',
-      detalles: error.message,
     });
   }
 };
@@ -191,7 +206,6 @@ export const actualizarContacto = async (req, res) => {
 
     res.status(500).json({
       error: 'Error al actualizar contacto',
-      detalles: error.message,
     });
   }
 };

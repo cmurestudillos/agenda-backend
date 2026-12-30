@@ -16,12 +16,12 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Por favor ingresa un email válido'],
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Por favor ingresa un email válido'],
     },
     password: {
       type: String,
       required: [true, 'La contraseña es obligatoria'],
-      minlength: [6, 'La contraseña debe tener al menos 6 caracteres'],
+      minlength: [10, 'La contraseña debe tener al menos 10 caracteres'],
       select: false, // No devolver password por defecto en queries
     },
     avatar: {
@@ -31,6 +31,11 @@ const userSchema = new mongoose.Schema(
     activo: {
       type: Boolean,
       default: true,
+    },
+    // Se incrementa al cerrar sesión para invalidar los tokens ya emitidos
+    tokenVersion: {
+      type: Number,
+      default: 0,
     },
   },
   {

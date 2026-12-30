@@ -10,6 +10,7 @@ import {
   obtenerEstadisticas,
 } from '../controllers/contactosController.js';
 import { protegerRuta } from '../middlewares/auth.js';
+import { limitarCrearContacto } from '../middlewares/limites.js';
 import { validarContacto } from '../middlewares/validators.js';
 
 const router = express.Router();
@@ -21,7 +22,11 @@ router.use(protegerRuta);
 router.get('/stats', obtenerEstadisticas);
 
 // Rutas principales
-router.route('/').get(obtenerContactos).post(validarContacto, crearContacto).delete(eliminarTodosContactos);
+router
+  .route('/')
+  .get(obtenerContactos)
+  .post(limitarCrearContacto, validarContacto, crearContacto)
+  .delete(eliminarTodosContactos);
 
 router.route('/:id').get(obtenerContactoPorId).put(validarContacto, actualizarContacto).delete(eliminarContacto);
 
