@@ -389,7 +389,7 @@ pnpm format
 1. Crear controlador en `src/controllers/`
 2. Crear validaciones en `src/middlewares/validators.js`
 3. Crear rutas en `src/routes/`
-4. Registrar rutas en `src/server.js`
+4. Registrar rutas en `src/index.js`
 
 ### Añadir nuevo modelo
 
